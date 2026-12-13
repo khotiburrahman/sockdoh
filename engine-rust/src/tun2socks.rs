@@ -6,8 +6,8 @@ use tun2proxy::{ArgDns, Args, CancellationToken, ProxyParameters};
 pub async fn run_tun2socks(
     tun_fd: i32,
     mtu: u16,
-    socks5_addr: &str,
-    dns_relay_ip: &str,
+    socks5_addr: String,
+    dns_relay_ip: String,
 ) -> Result<()> {
     let proxy = ProxyParameters::from_str(&format!("socks5://{}", socks5_addr))?;
     let dns_ip: IpAddr = dns_relay_ip
