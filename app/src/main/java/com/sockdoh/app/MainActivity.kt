@@ -61,22 +61,34 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun launchVpnService() {
+        private fun launchVpnService() {
         val sp = getSharedPreferences("sockdoh_prefs", MODE_PRIVATE)
-        val dohUrl = sp.getString("doh_url", "https://cloudflare-dns.com/dns-query")
-            ?: "https://cloudflare-dns.com/dns-query"
-        val mtu = sp.getInt("mtu", 1500)
-        val allowLan = sp.getBoolean("allow_lan", true)
+        val etPayload = findViewById<android.widget.EditText>(R.id.etPayload)
+        val etProxy = findViewById<android.widget.EditText>(R.id.etProxy)
+
+        val payloadText = etPayload.text.toString()
+        val proxyText = etProxy.text.toString().trim()
+        sp.edit().putString("payload", payloadText).putString("remote_proxy", proxyText).apply()
 
         val intent = Intent(this, SockDohVpnService::class.java).apply {
-            putExtra(SockDohVpnService.EXTRA_DOH_URL, dohUrl)
-            putExtra(SockDohVpnService.EXTRA_MTU, mtu)
-            putExtra(SockDohVpnService.EXTRA_ALLOW_LAN, allowLan)
+            putExtra(SockDohVpnService.EXTRA_MTU, sp.getInt("mtu", 1500))
+            putExtra(SockDohVpnService.EXTRA_SSH_HOST, sp.getString("ssh_server", "") ?: "")
+            putExtra(SockDohVpnService.EXTRA_SSH_PORT, sp.getString("ssh_port", "443") ?: "443")
+            putExtra(SockDohVpnService.EXTRA_SSH_USER, sp.getString("ssh_user", "") ?: "")
+            putExtra(SockDohVpnService.EXTRA_SSH_PASS, sp.getString("ssh_pass", "") ?: "")
+            putExtra(SockDohVpnService.EXTRA_REMOTE_PROXY, proxyText)
+            putExtra(SockDohVpnService.EXTRA_PAYLOAD, payloadText)
+            putExtra(
+                SockDohVpnService.EXTRA_DOH_URL,
+                sp.getString("doh_url", "https://cloudflare-dns.com/dns-query")
+                    ?: "https://cloudflare-dns.com/dns-query"
+            )
         }
         startService(intent)
         isRunning = true
         updateUiState()
     }
+
 
     private fun updateUiState() {
         tvStatus.text = if (isRunning) "Connected" else "Disconnected"
