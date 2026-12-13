@@ -12,7 +12,7 @@
         android:padding="16dp">
 
         <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbar"
+            android:id="@+id/toolbarSsh"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
             android:layout_marginBottom="12dp"
@@ -22,10 +22,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:hint="SSH Host">
+            android:hint="SSH Server / Host">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etSshHost"
+                android:id="@+id/etServer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:focusable="true"
@@ -41,7 +41,7 @@
             android:hint="SSH Port">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etSshPort"
+                android:id="@+id/etPort"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:focusable="true"
@@ -57,7 +57,7 @@
             android:hint="SSH Username">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etSshUser"
+                android:id="@+id/etUser"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:focusable="true"
@@ -74,7 +74,7 @@
             app:endIconMode="password_toggle">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etSshPass"
+                android:id="@+id/etPassword"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:focusable="true"
@@ -87,10 +87,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:hint="Remote Proxy (Host:Port, opsional)">
+            android:hint="DoH Resolver URL">
 
             <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etRemoteProxy"
+                android:id="@+id/etDohUrl"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:focusable="true"
@@ -102,7 +102,7 @@
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
+            android:layout_marginBottom="10dp"
             android:hint="HTTP Payload">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -113,8 +113,26 @@
                 android:focusableInTouchMode="true"
                 android:gravity="top|start"
                 android:inputType="textMultiLine"
-                android:minLines="4" />
+                android:minLines="3" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swDohForwarding"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:checked="true"
+            android:focusable="true"
+            android:text="Enable DoH Forwarding" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swUdpForwarding"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:checked="true"
+            android:focusable="true"
+            android:text="Enable UDP / Tun2Socks Forwarding" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveSsh"
