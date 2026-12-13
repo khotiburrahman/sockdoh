@@ -53,18 +53,27 @@ jobs:
           mkdir -p app/src/main/jniLibs/arm64-v8a
           mkdir -p app/src/main/jniLibs/armeabi-v7a
 
+          if [ ! -f "engine-rust/Cargo.toml" ]; then
+            echo "Warning: engine-rust/Cargo.toml not found, skipping Rust build."
+            exit 0
+          fi
+
           TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
           API=21
 
           pushd engine-rust
 
-          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android${API}-clang" \
-          CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android${API}-clang" \
-            cargo build --release --target aarch64-linux-android
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android${API}-clang"
+          export CC_aarch64-linux-android="$TOOLCHAIN/aarch64-linux-android${API}-clang"
+          export AR_aarch64-linux-android="$TOOLCHAIN/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_AR="$TOOLCHAIN/llvm-ar"
+          cargo build --release --target aarch64-linux-android
 
-          CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang" \
-          CC_armv7a_linux_androideabi="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang" \
-            cargo build --release --target armv7-linux-androideabi
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang"
+          export CC_armv7a-linux-androideabi="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang"
+          export AR_armv7a-linux-androideabi="$TOOLCHAIN/llvm-ar"
+          export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_AR="$TOOLCHAIN/llvm-ar"
+          cargo build --release --target armv7-linux-androideabi
 
           cp target/aarch64-linux-android/release/libsockdoh_engine \
              ../app/src/main/jniLibs/arm64-v8a/libsockdoh_engine.so
