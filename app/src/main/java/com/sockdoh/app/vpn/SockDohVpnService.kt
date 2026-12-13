@@ -31,7 +31,12 @@ class SockDohVpnService : VpnService() {
         stopVpn()
 
         val mtu = intent?.getIntExtra(EXTRA_MTU, 1500) ?: 1500
-        val allowLan = intent?.getBooleanExtra(EXTRA_ALLOW_LAN, true) ?: true
+        val sshHost = intent?.getStringExtra(EXTRA_SSH_HOST) ?: ""
+        val sshPort = intent?.getStringExtra(EXTRA_SSH_PORT) ?: "443"
+        val sshUser = intent?.getStringExtra(EXTRA_SSH_USER) ?: ""
+        val sshPass = intent?.getStringExtra(EXTRA_SSH_PASS) ?: ""
+        val remoteProxy = intent?.getStringExtra(EXTRA_REMOTE_PROXY) ?: ""
+        val payload = intent?.getStringExtra(EXTRA_PAYLOAD) ?: ""
         val dohUrl = intent?.getStringExtra(EXTRA_DOH_URL) ?: "https://cloudflare-dns.com/dns-query"
 
         val builder = Builder()
@@ -41,35 +46,31 @@ class SockDohVpnService : VpnService() {
             .addRoute("0.0.0.0", 0)
             .addDnsServer("172.19.0.1")
 
-        if (allowLan) {
-            listOf(
-                Pair("10.0.0.0", 8),
-                Pair("172.16.0.0", 12),
-                Pair("192.168.0.0", 16),
-                Pair("224.0.0.0", 4)
-            ).forEach { (ip, prefix) ->
-                try {
-                    builder.addDisallowedApplication("")
-                } catch (_: Exception) {}
-                // Untuk mengecualikan subnet di VpnService, gunakan rute spesifik atau split tunnel
-                val _unused = Pair(ip, prefix)
-            }
-        }
+        // Kecualikan aplikasi sendiri agar koneksi TCP SSH/Proxy tidak looping ke TUN
+        try {
+            builder.addDisallowedApplication(packageName)
+        } catch (_: Exception) {}
 
         val pfd = builder.establish() ?: return
         tunInterface = pfd
         val fd = pfd.detachFd()
 
+        LogStore.append("Setting MTU size: $mtu")
+        LogStore.append("VPN established")
+
         runner = EngineRunner(this).also {
             it.start(
                 tunFd = fd,
-                socks5 = "127.0.0.1:1080",
-                dnsListen = "172.19.0.1:8091",
-                dohUrl = dohUrl,
-                dohViaSocks = false
+                mtu = mtu,
+                sshHost = sshHost,
+                sshPort = sshPort,
+                sshUser = sshUser,
+                sshPass = sshPass,
+                remoteProxy = remoteProxy,
+                payload = payload,
+                dohUrl = dohUrl
             ) { line -> LogStore.append(line) }
         }
-        LogStore.append("VPN established")
     }
 
     private fun stopVpn() {
@@ -103,7 +104,12 @@ class SockDohVpnService : VpnService() {
     companion object {
         const val ACTION_STOP = "com.sockdoh.app.STOP"
         const val EXTRA_MTU = "mtu"
-        const val EXTRA_ALLOW_LAN = "allow_lan"
+        const val EXTRA_SSH_HOST = "ssh_host"
+        const val EXTRA_SSH_PORT = "ssh_port"
+        const val EXTRA_SSH_USER = "ssh_user"
+        const val EXTRA_SSH_PASS = "ssh_pass"
+        const val EXTRA_REMOTE_PROXY = "remote_proxy"
+        const val EXTRA_PAYLOAD = "payload"
         const val EXTRA_DOH_URL = "doh_url"
         private const val NOTIF_ID = 101
     }
