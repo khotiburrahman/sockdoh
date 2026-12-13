@@ -28,6 +28,6 @@ pub async fn run_tun2socks(
     println!("Tun2Socks Ready");
 
     let cancel = CancellationToken::new();
-    tun2proxy::general_run_async(args, cancel, false).await?;
+    tun2proxy::general_run_async(args, 5, false, cancel).await?;
     Ok(())
 }
