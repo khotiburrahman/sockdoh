@@ -15,7 +15,7 @@ impl client::Handler for ClientHandler {
         &mut self,
         server_public_key: &PublicKeyOrCertificate,
     ) -> impl Future<Output = std::result::Result<bool, Self::Error>> + Send {
-        let fp = server_public_key.key().fingerprint(HashAlg::Sha256);
+        let fp = server_public_key.fingerprint(HashAlg::Sha256);
         println!("Fingerprint: {}", fp);
         async move { Ok(true) }
     }
