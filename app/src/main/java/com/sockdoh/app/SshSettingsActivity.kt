@@ -1,53 +1,59 @@
 package com.sockdoh.app
 
+import android.content.Context
 import android.os.Bundle
+import android.widget.Button
 import android.widget.EditText
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
-import com.sockdoh.app.theme.ThemeManager
 
 class SshSettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        ThemeManager.applySavedTheme(this)
+        ThemeManager.applyTheme(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ssh_settings)
 
-        val toolbar = findViewById<MaterialToolbar>(R.id.toolbarSsh)
-        setSupportActionBar(toolbar)
+        val toolbarSsh = findViewById<MaterialToolbar>(R.id.toolbarSsh)
+        setSupportActionBar(toolbarSsh)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        toolbar.setNavigationOnClickListener { finish() }
+        toolbarSsh.setNavigationOnClickListener { finish() }
 
-        val sp = getSharedPreferences("sockdoh_prefs", MODE_PRIVATE)
         val etServer = findViewById<EditText>(R.id.etServer)
         val etPort = findViewById<EditText>(R.id.etPort)
         val etUser = findViewById<EditText>(R.id.etUser)
         val etPassword = findViewById<EditText>(R.id.etPassword)
-        val swDoh = findViewById<MaterialSwitch>(R.id.swDohForwarding)
         val etDohUrl = findViewById<EditText>(R.id.etDohUrl)
-        val swUdp = findViewById<MaterialSwitch>(R.id.swUdpForwarding)
-        val btnSave = findViewById<MaterialButton>(R.id.btnSaveSsh)
+        val etPayload = findViewById<EditText>(R.id.etPayload)
+        val swDohForwarding = findViewById<MaterialSwitch>(R.id.swDohForwarding)
+        val swUdpForwarding = findViewById<MaterialSwitch>(R.id.swUdpForwarding)
+        val btnSaveSsh = findViewById<Button>(R.id.btnSaveSsh)
 
-        etServer.setText(sp.getString("ssh_server", ""))
-        etPort.setText(sp.getString("ssh_port", "443"))
-        etUser.setText(sp.getString("ssh_user", ""))
-        etPassword.setText(sp.getString("ssh_pass", ""))
-        swDoh.isChecked = sp.getBoolean("doh_enabled", true)
-        etDohUrl.setText(sp.getString("doh_url", "https://cloudflare-dns.com/dns-query"))
-        swUdp.isChecked = sp.getBoolean("udp_enabled", false)
+        val prefs = getSharedPreferences("sockdoh_prefs", Context.MODE_PRIVATE)
+        etServer.setText(prefs.getString("ssh_host", ""))
+        etPort.setText(prefs.getString("ssh_port", "443"))
+        etUser.setText(prefs.getString("ssh_user", ""))
+        etPassword.setText(prefs.getString("ssh_pass", ""))
+        etDohUrl.setText(prefs.getString("doh_url", "https://cloudflare-dns.com/dns-query"))
+        etPayload.setText(prefs.getString("payload", ""))
+        swDohForwarding.isChecked = prefs.getBoolean("doh_forwarding", true)
+        swUdpForwarding.isChecked = prefs.getBoolean("udp_forwarding", true)
 
-        btnSave.setOnClickListener {
-            sp.edit()
-                .putString("ssh_server", etServer.text.toString().trim())
-                .putString("ssh_port", etPort.text.toString().trim())
-                .putString("ssh_user", etUser.text.toString().trim())
-                .putString("ssh_pass", etPassword.text.toString())
-                .putBoolean("doh_enabled", swDoh.isChecked)
-                .putString("doh_url", etDohUrl.text.toString().trim())
-                .putBoolean("udp_enabled", swUdp.isChecked)
+        btnSaveSsh.setOnClickListener {
+            prefs.edit()
+                .putString("ssh_host", etServer.text?.toString()?.trim() ?: "")
+                .putString("ssh_port", etPort.text?.toString()?.trim() ?: "443")
+                .putString("ssh_user", etUser.text?.toString()?.trim() ?: "")
+                .putString("ssh_pass", etPassword.text?.toString() ?: "")
+                .putString("doh_url", etDohUrl.text?.toString()?.trim() ?: "https://cloudflare-dns.com/dns-query")
+                .putString("payload", etPayload.text?.toString() ?: "")
+                .putBoolean("doh_forwarding", swDohForwarding.isChecked)
+                .putBoolean("udp_forwarding", swUdpForwarding.isChecked)
                 .apply()
+
+            Toast.makeText(this, "Konfigurasi SSH disimpan", Toast.LENGTH_SHORT).show()
             finish()
         }
     }
