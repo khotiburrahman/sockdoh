@@ -16,14 +16,22 @@ class SockDohVpnService : VpnService() {
     private var runner: EngineRunner? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
+        try {
+            startForeground(NOTIF_ID, buildNotification())
+
+            if (intent?.action == ACTION_STOP) {
+                stopVpn()
+                stopSelf()
+                return START_NOT_STICKY
+            }
+
+            startVpn(intent)
+        } catch (e: Throwable) {
+            LogStore.append("Service error: ${e.message}")
             stopVpn()
             stopSelf()
             return START_NOT_STICKY
         }
-
-        startForeground(NOTIF_ID, buildNotification())
-        startVpn(intent)
         return START_STICKY
     }
 
@@ -39,6 +47,10 @@ class SockDohVpnService : VpnService() {
         val payload = intent?.getStringExtra(EXTRA_PAYLOAD) ?: ""
         val dohUrl = intent?.getStringExtra(EXTRA_DOH_URL) ?: "https://cloudflare-dns.com/dns-query"
 
+        if (sshHost.isBlank() || sshUser.isBlank()) {
+            LogStore.append("Warning: SSH server or user is empty (check SSH settings)")
+        }
+
         val builder = Builder()
             .setSession("SockDoH")
             .setMtu(mtu)
@@ -46,12 +58,17 @@ class SockDohVpnService : VpnService() {
             .addRoute("0.0.0.0", 0)
             .addDnsServer("172.19.0.1")
 
-        // Kecualikan aplikasi sendiri agar koneksi TCP SSH/Proxy tidak looping ke TUN
         try {
             builder.addDisallowedApplication(packageName)
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
 
-        val pfd = builder.establish() ?: return
+        val pfd = builder.establish()
+        if (pfd == null) {
+            LogStore.append("Failed to establish VPN interface (null PFD)")
+            return
+        }
+
         tunInterface = pfd
         val fd = pfd.detachFd()
 
@@ -78,7 +95,8 @@ class SockDohVpnService : VpnService() {
         runner = null
         try {
             tunInterface?.close()
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
         tunInterface = null
     }
 
@@ -90,7 +108,11 @@ class SockDohVpnService : VpnService() {
     private fun buildNotification(): Notification {
         val channelId = "sockdoh_vpn"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val ch = NotificationChannel(channelId, "SockDoH VPN", NotificationManager.IMPORTANCE_LOW)
+            val ch = NotificationChannel(
+                channelId,
+                "SockDoH VPN",
+                NotificationManager.IMPORTANCE_LOW
+            )
             val nm = getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(ch)
         }
