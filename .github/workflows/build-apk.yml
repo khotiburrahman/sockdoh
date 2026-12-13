@@ -70,10 +70,10 @@ jobs:
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_AR="$TOOLCHAIN/llvm-ar"
           cargo build --release --target aarch64-linux-android
 
-          # armeabi-v7a (armv7-linux-androideabi)
+          # armeabi-v7a (armv7-linux-androideabi -> clang bernama armv7a-linux-androideabi21-clang)
           export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang"
-          export CC_armv7a_linux_androideabi="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang"
-          export AR_armv7a_linux_androideabi="$TOOLCHAIN/llvm-ar"
+          export CC_armv7_linux_androideabi="$TOOLCHAIN/armv7a-linux-androideabi${API}-clang"
+          export AR_armv7_linux_androideabi="$TOOLCHAIN/llvm-ar"
           export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_AR="$TOOLCHAIN/llvm-ar"
           cargo build --release --target armv7-linux-androideabi
 
