@@ -48,7 +48,6 @@ struct Args {
 async fn main() -> Result<()> {
     let args = Args::parse();
 
-    // 1. Jalankan SSH + Payload Injector -> SOCKS5 lokal (127.0.0.1:1080)
     let ssh_task = tokio::spawn(ssh_tunnel::start_ssh_socks5(
         args.ssh_host,
         args.ssh_port,
@@ -59,22 +58,25 @@ async fn main() -> Result<()> {
         args.socks5.clone(),
     ));
 
-    // Beri jeda singkat agar SOCKS5 lokal siap sebelum DoH & tun2socks menerima trafik
     tokio::time::sleep(std::time::Duration::from_millis(800)).await;
 
-    // 2. Jalankan DoH DNS Relay lewat SOCKS5 tunnel
     let doh = Arc::new(DohClient::new(args.doh_url, Some(&args.socks5))?);
     let dns_task = tokio::spawn(dns_relay::run_dns_relay(
         args.dns_listen.clone(),
         Arc::clone(&doh),
     ));
 
-    // 3. Jalankan tun2socks pada tun_fd
-    let dns_ip = args.dns_listen.split(':').next().unwrap_or("172.19.0.1");
+    let dns_ip = args
+        .dns_listen
+        .split(':')
+        .next()
+        .unwrap_or("172.19.0.1")
+        .to_string();
+
     let tun_task = tokio::spawn(tun2socks::run_tun2socks(
         args.tun_fd,
         args.mtu,
-        &args.socks5,
+        args.socks5,
         dns_ip,
     ));
 
