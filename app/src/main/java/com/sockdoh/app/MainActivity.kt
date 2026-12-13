@@ -6,9 +6,11 @@ import android.net.VpnService
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.EditText
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.sockdoh.app.theme.ThemeManager
@@ -20,11 +22,14 @@ class MainActivity : AppCompatActivity() {
     private var isRunning = false
     private lateinit var tvStatus: TextView
     private lateinit var btnToggle: MaterialButton
+    private lateinit var etPayload: EditText
+    private lateinit var etProxy: EditText
 
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { res ->
         if (res.resultCode == Activity.RESULT_OK) {
+            LogStore.append("VPN permission granted")
             launchVpnService()
         } else {
             LogStore.append("VPN permission denied")
@@ -41,11 +46,19 @@ class MainActivity : AppCompatActivity() {
 
         tvStatus = findViewById(R.id.tvStatus)
         btnToggle = findViewById(R.id.btnToggle)
+        etPayload = findViewById(R.id.etPayload)
+        etProxy = findViewById(R.id.etProxy)
+
+        val sp = getSharedPreferences("sockdoh_prefs", MODE_PRIVATE)
+        etPayload.setText(sp.getString("payload", "") ?: "")
+        etProxy.setText(sp.getString("remote_proxy", "") ?: "")
 
         btnToggle.setOnClickListener {
+            LogStore.append("Toggle button clicked (running=$isRunning)")
             if (!isRunning) {
                 val prepareIntent = VpnService.prepare(this)
                 if (prepareIntent != null) {
+                    LogStore.append("Requesting VPN permission...")
                     vpnPermissionLauncher.launch(prepareIntent)
                 } else {
                     launchVpnService()
@@ -54,41 +67,45 @@ class MainActivity : AppCompatActivity() {
                 val stopIntent = Intent(this, SockDohVpnService::class.java).apply {
                     action = SockDohVpnService.ACTION_STOP
                 }
-                startService(stopIntent)
+                ContextCompat.startForegroundService(this, stopIntent)
                 isRunning = false
                 updateUiState()
+                LogStore.append("VPN stopped")
             }
         }
     }
 
-        private fun launchVpnService() {
-        val sp = getSharedPreferences("sockdoh_prefs", MODE_PRIVATE)
-        val etPayload = findViewById<android.widget.EditText>(R.id.etPayload)
-        val etProxy = findViewById<android.widget.EditText>(R.id.etProxy)
+    private fun launchVpnService() {
+        try {
+            val sp = getSharedPreferences("sockdoh_prefs", MODE_PRIVATE)
+            val payloadText = etPayload.text.toString()
+            val proxyText = etProxy.text.toString().trim()
+            sp.edit()
+                .putString("payload", payloadText)
+                .putString("remote_proxy", proxyText)
+                .apply()
 
-        val payloadText = etPayload.text.toString()
-        val proxyText = etProxy.text.toString().trim()
-        sp.edit().putString("payload", payloadText).putString("remote_proxy", proxyText).apply()
-
-        val intent = Intent(this, SockDohVpnService::class.java).apply {
-            putExtra(SockDohVpnService.EXTRA_MTU, sp.getInt("mtu", 1500))
-            putExtra(SockDohVpnService.EXTRA_SSH_HOST, sp.getString("ssh_server", "") ?: "")
-            putExtra(SockDohVpnService.EXTRA_SSH_PORT, sp.getString("ssh_port", "443") ?: "443")
-            putExtra(SockDohVpnService.EXTRA_SSH_USER, sp.getString("ssh_user", "") ?: "")
-            putExtra(SockDohVpnService.EXTRA_SSH_PASS, sp.getString("ssh_pass", "") ?: "")
-            putExtra(SockDohVpnService.EXTRA_REMOTE_PROXY, proxyText)
-            putExtra(SockDohVpnService.EXTRA_PAYLOAD, payloadText)
-            putExtra(
-                SockDohVpnService.EXTRA_DOH_URL,
-                sp.getString("doh_url", "https://cloudflare-dns.com/dns-query")
-                    ?: "https://cloudflare-dns.com/dns-query"
-            )
+            val intent = Intent(this, SockDohVpnService::class.java).apply {
+                putExtra(SockDohVpnService.EXTRA_MTU, sp.getInt("mtu", 1500))
+                putExtra(SockDohVpnService.EXTRA_SSH_HOST, sp.getString("ssh_server", "") ?: "")
+                putExtra(SockDohVpnService.EXTRA_SSH_PORT, sp.getString("ssh_port", "443") ?: "443")
+                putExtra(SockDohVpnService.EXTRA_SSH_USER, sp.getString("ssh_user", "") ?: "")
+                putExtra(SockDohVpnService.EXTRA_SSH_PASS, sp.getString("ssh_pass", "") ?: "")
+                putExtra(SockDohVpnService.EXTRA_REMOTE_PROXY, proxyText)
+                putExtra(SockDohVpnService.EXTRA_PAYLOAD, payloadText)
+                putExtra(
+                    SockDohVpnService.EXTRA_DOH_URL,
+                    sp.getString("doh_url", "https://cloudflare-dns.com/dns-query")
+                        ?: "https://cloudflare-dns.com/dns-query"
+                )
+            }
+            ContextCompat.startForegroundService(this, intent)
+            isRunning = true
+            updateUiState()
+        } catch (e: Throwable) {
+            LogStore.append("Launch error: ${e.message}")
         }
-        startService(intent)
-        isRunning = true
-        updateUiState()
     }
-
 
     private fun updateUiState() {
         tvStatus.text = if (isRunning) "Connected" else "Disconnected"
