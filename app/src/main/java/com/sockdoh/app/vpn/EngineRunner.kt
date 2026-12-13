@@ -10,10 +10,14 @@ class EngineRunner(private val context: Context) {
 
     fun start(
         tunFd: Int,
-        socks5: String = "127.0.0.1:1080",
-        dnsListen: String = "172.19.0.1:8091",
-        dohUrl: String = "https://cloudflare-dns.com/dns-query",
-        dohViaSocks: Boolean = false,
+        mtu: Int,
+        sshHost: String,
+        sshPort: String,
+        sshUser: String,
+        sshPass: String,
+        remoteProxy: String,
+        payload: String,
+        dohUrl: String,
         onLog: (String) -> Unit
     ) {
         stop()
@@ -25,16 +29,20 @@ class EngineRunner(private val context: Context) {
             return
         }
 
-        val cmd = mutableListOf(
+        val cmd = listOf(
             engineBin.absolutePath,
             "--tun-fd", tunFd.toString(),
-            "--socks5", socks5,
-            "--dns-listen", dnsListen,
+            "--mtu", mtu.toString(),
+            "--ssh-host", sshHost,
+            "--ssh-port", sshPort,
+            "--ssh-user", sshUser,
+            "--ssh-pass", sshPass,
+            "--remote-proxy", remoteProxy,
+            "--payload", payload,
+            "--socks5", "127.0.0.1:1080",
+            "--dns-listen", "172.19.0.1:8091",
             "--doh-url", dohUrl
         )
-        if (dohViaSocks) {
-            cmd.add("--doh-via-socks")
-        }
 
         Thread {
             try {
