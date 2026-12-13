@@ -1,36 +1,35 @@
 use anyhow::{anyhow, Result};
-use async_trait::async_trait;
-use russh::client;
-use russh::keys::ssh_key;
+use russh::client::{self, AuthResult, Msg};
+use russh::keys::{HashAlg, PublicKeyOrCertificate};
+use std::future::Future;
 use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 struct ClientHandler;
 
-#[async_trait]
 impl client::Handler for ClientHandler {
     type Error = russh::Error;
 
-    async fn check_server_key(
+    fn check_server_key(
         &mut self,
-        server_public_key: &ssh_key::PublicKey,
-    ) -> std::result::Result<bool, Self::Error> {
-        let fp = server_public_key.fingerprint(ssh_key::HashAlg::Sha256);
+        server_public_key: &PublicKeyOrCertificate,
+    ) -> impl Future<Output = std::result::Result<bool, Self::Error>> + Send {
+        let fp = server_public_key.key().fingerprint(HashAlg::Sha256);
         println!("Fingerprint: {}", fp);
-        Ok(true)
+        async move { Ok(true) }
     }
 
-    async fn auth_banner(
+    fn auth_banner(
         &mut self,
         banner: &str,
         _session: &mut client::Session,
-    ) -> std::result::Result<(), Self::Error> {
-        let clean = banner.trim();
+    ) -> impl Future<Output = std::result::Result<(), Self::Error>> + Send {
+        let clean = banner.trim().to_string();
         if !clean.is_empty() {
             println!("Server message:\n{}", clean);
         }
-        Ok(())
+        async move { Ok(()) }
     }
 }
 
@@ -70,7 +69,6 @@ async fn connect_with_payload(
             }
         }
 
-        // Drain HTTP response header hingga akhir header atau awal banner SSH-2.0
         let mut resp_buf = Vec::with_capacity(2048);
         let mut byte = [0u8; 1];
         loop {
@@ -116,9 +114,10 @@ pub async fn start_ssh_socks5(
     let mut session = client::connect_stream(config, stream, ClientHandler).await?;
 
     println!("Authenticating with password");
-    let auth_ok = session.authenticate_password(ssh_user, ssh_pass).await?;
-    if !auth_ok {
-        return Err(anyhow!("SSH authentication failed"));
+    let auth_res = session.authenticate_password(ssh_user, ssh_pass).await?;
+    match auth_res {
+        AuthResult::Success => {}
+        _ => return Err(anyhow!("SSH authentication failed")),
     }
     println!("Authenticated");
 
@@ -140,7 +139,6 @@ async fn handle_socks5_client(
     sock: &mut TcpStream,
     session: Arc<client::Handle<ClientHandler>>,
 ) -> Result<()> {
-    // 1. SOCKS5 greeting
     let mut head = [0u8; 2];
     sock.read_exact(&mut head).await?;
     if head[0] != 0x05 {
@@ -148,9 +146,8 @@ async fn handle_socks5_client(
     }
     let mut methods = vec![0u8; head[1] as usize];
     sock.read_exact(&mut methods).await?;
-    sock.write_all(&[0x05, 0x00]).await?; // No authentication
+    sock.write_all(&[0x05, 0x00]).await?;
 
-    // 2. SOCKS5 CONNECT request
     let mut req = [0u8; 4];
     sock.read_exact(&mut req).await?;
     if req[1] != 0x01 {
@@ -183,8 +180,7 @@ async fn handle_socks5_client(
     sock.read_exact(&mut port_bytes).await?;
     let dest_port = u16::from_be_bytes(port_bytes);
 
-    // 3. Buka direct-tcpip channel lewat SSH tunnel
-    let channel = session
+    let channel: russh::Channel<Msg> = session
         .channel_open_direct_tcpip(dest_host, dest_port as u32, "127.0.0.1", 0)
         .await?;
 
