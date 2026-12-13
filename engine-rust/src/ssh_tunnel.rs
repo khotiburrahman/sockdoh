@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Result};
 use russh::client::{self, AuthResult, Msg};
-use russh::keys::{HashAlg, PublicKeyOrCertificate};
+use russh::keys::PublicKeyOrCertificate;
 use std::future::Future;
 use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -15,8 +15,9 @@ impl client::Handler for ClientHandler {
         &mut self,
         server_public_key: &PublicKeyOrCertificate,
     ) -> impl Future<Output = std::result::Result<bool, Self::Error>> + Send {
-        let fp = server_public_key.fingerprint(HashAlg::Sha256);
-        println!("Fingerprint: {}", fp);
+        let key_info = format!("{:?}", server_public_key);
+        let short_info: String = key_info.chars().take(64).collect();
+        println!("Server key: {}", short_info);
         async move { Ok(true) }
     }
 
