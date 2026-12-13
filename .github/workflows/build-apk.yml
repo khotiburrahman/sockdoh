@@ -1,4 +1,4 @@
-name: Build SockDoH APK
+.name: Build SockDoH APK
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install Rust targets
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android, armv7-linux-androideabi
 
