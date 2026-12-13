@@ -1,34 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/bg_screen">
+    android:padding="16dp">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarLog"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="?attr/actionBarSize"
-        android:background="@color/primary_blue"
-        app:title="@string/menu_logs"
-        app:titleTextColor="@android:color/white" />
+        android:layout_height="?attr/actionBarSize"
+        android:layout_marginBottom="8dp"
+        app:title="Connection Logs" />
 
     <ScrollView
-        android:id="@+id/scrollLog"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:padding="12dp"
+        android:layout_height="0dp"
+        android:layout_marginBottom="12dp"
+        android:layout_weight="1"
         android:focusable="true">
 
         <TextView
-            android:id="@+id/tvLogContent"
+            android:id="@+id/tvLogOutput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
-            android:textColor="@color/text_primary"
+            android:text="Waiting for logs..."
+            android:textIsSelectable="true"
             android:textSize="12sp" />
     </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnClearLog"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:focusable="true"
+        android:text="Clear Log" />
+
 </LinearLayout>
