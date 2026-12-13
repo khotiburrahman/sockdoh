@@ -1,100 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/bg_screen">
+    android:fillViewport="true">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbarSettings"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="?attr/actionBarSize"
-        android:background="@color/primary_blue"
-        app:title="@string/menu_settings"
-        app:titleTextColor="@android:color/white" />
+        android:orientation="vertical"
+        android:padding="16dp">
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:focusable="true">
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbarSettings"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:layout_marginBottom="12dp"
+            app:title="Settings" />
 
-        <LinearLayout
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/swDarkTheme"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:layout_marginBottom="12dp"
+            android:focusable="true"
+            android:text="Dark Theme" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/swAllowLan"
+        <com.google.android.material.textfield.TextInputLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:hint="DoH Resolver URL">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etSettingsDohUrl"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Allow LAN traffic"
-                android:textColor="@color/text_primary"
                 android:focusable="true"
-                android:focusableInTouchMode="true" />
+                android:focusableInTouchMode="true"
+                android:inputType="textUri"
+                android:singleLine="true" />
+        </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/swWakelock"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="Activate wakelock"
-                android:textColor="@color/text_primary"
-                android:focusable="true"
-                android:focusableInTouchMode="true" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveSettings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:text="Simpan Pengaturan" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="MTU size">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etMtu"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:text="1500"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Theme"
-                android:textColor="@color/text_primary"
-                android:textStyle="bold" />
-
-            <RadioGroup
-                android:id="@+id/rgTheme"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp">
-
-                <RadioButton
-                    android:id="@+id/rbLight"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Light"
-                    android:textColor="@color/text_primary"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true" />
-
-                <RadioButton
-                    android:id="@+id/rbDark"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Dark"
-                    android:textColor="@color/text_primary"
-                    android:focusable="true"
-                    android:focusableInTouchMode="true" />
-            </RadioGroup>
-        </LinearLayout>
-    </ScrollView>
-</LinearLayout>
+    </LinearLayout>
+</ScrollView>
